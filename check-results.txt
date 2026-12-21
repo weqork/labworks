@@ -1,0 +1,61 @@
+
+HTTP -> HTTPS
+http://messenger.local/api/users?check=redirect -> 301 (ожидается 301)
+
+Виртуальные хосты и статические файлы
+https://messenger.local/ -> 200 (ожидается 200)
+https://docs.local/ -> 200 (ожидается 200)
+https://docs.local/assets/index-7c63cab9.js -> 404 (ожидается 404)
+https://docs.local/api/users -> 404 (ожидается 404)
+https://messenger.local/login -> 200 (ожидается 200)
+
+Alias /docs/
+https://messenger.local/docs/guide.html -> 200 (ожидается 200)
+https://messenger.local/docs/ -> 200 (ожидается 200)
+
+Собственная страница 404
+https://messenger.local/missing-lab-page -> 404 (ожидается 404)
+https://docs.local/missing-lab-page -> 404 (ожидается 404)
+
+Защита /admin без пароля
+https://messenger.local/admin -> 401 (ожидается 401)
+https://messenger.local/admin/ -> 401 (ожидается 401)
+https://messenger.local/admin/index.html -> 401 (ожидается 401)
+
+Проверка с паролем. Введи пароль admin по запросу curl.
+Enter host password for user 'admin':
+https://messenger.local/admin -> 200 (ожидается 200)
+
+Балансировка: оба бэкенда должны быть запущены. Закрой вкладку мессенджера.
+https://messenger.local/api/users -> 200 (ожидается 200)
+X-Backend: 127.0.0.1:9091
+https://messenger.local/api/users -> 200 (ожидается 200)
+X-Backend: 127.0.0.1:9092
+https://messenger.local/api/users -> 200 (ожидается 200)
+X-Backend: 127.0.0.1:9091
+https://messenger.local/api/users -> 200 (ожидается 200)
+X-Backend: 127.0.0.1:9092
+https://messenger.local/api/users -> 200 (ожидается 200)
+X-Backend: 127.0.0.1:9091
+https://messenger.local/api/users -> 200 (ожидается 200)
+X-Backend: 127.0.0.1:9092
+
+Ограничение частоты: 60 запросов, до 30 одновременно
+     13 200
+     47 429
+
+Отказоустойчивость
+Останови только бэкенд 9091 через Ctrl+C. Оставь 9092 и PostgreSQL работающими.
+Нажми Enter после остановки 9091: curl: (7) Failed to connect to 127.0.0.1:9091 after 0 ms: Could not connect to server
+Прямое обращение к 9091 недоступно, как и ожидалось.
+https://messenger.local/api/users -> 200 (ожидается 200)
+X-Backend: 127.0.0.1:9092
+https://messenger.local/api/users -> 200 (ожидается 200)
+X-Backend: 127.0.0.1:9092
+https://messenger.local/api/users -> 200 (ожидается 200)
+X-Backend: 127.0.0.1:9092
+https://messenger.local/api/users -> 200 (ожидается 200)
+X-Backend: 127.0.0.1:9092
+
+Проверки завершены. Число ошибок: 0
+Для восстановления двух экземпляров останови 9092 и снова запусти лаунчер.

@@ -2,13 +2,14 @@ package apiv1
 
 import (
 	"encoding/json"
+	"net/http"
+	"path/filepath"
+
 	"github.com/HalvaPovidlo/messenger/internal/pkg/message"
 	"github.com/HalvaPovidlo/messenger/internal/pkg/user"
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
-	"net/http"
-	"path/filepath"
 )
 
 type userService interface {
@@ -45,7 +46,12 @@ func (h *handler) Run(addr, webRoot string) error {
 	e := echo.New()
 	e.Use(middleware.Logger())
 	e.Use(middleware.Recover())
-
+	e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c echo.Context) error {
+			c.Response().Header().Set("X-Backend", addr)
+			return next(c)
+		}
+	})
 	e.POST("/registration", h.Register)                                 // регистрирует пользователя
 	e.POST("/msg/:to", h.PersonalMessage, middleware.BasicAuth(h.Auth)) // принимает сообщение в личный чут
 	e.GET("/msg/:to", h.PersonalHistory, middleware.BasicAuth(h.Auth))  // возвращает историю личного чата

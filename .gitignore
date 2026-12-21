@@ -1,0 +1,18 @@
+# Локальная база и настройки подключения.
+**/data/
+.env
+.env.*
+!.env.example
+credentials.json
+users.json
+
+# Закрытые ключи и файлы паролей nginx.
+*.key
+.htpasswd
+.htpasswd.*
+
+# Настройки редакторов и локальные журналы.
+.idea/
+.vscode/
+*.log
+.postgres-init*
