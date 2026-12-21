@@ -29,12 +29,20 @@ request() {
     fi
 }
 
-# Отмечает несовпадение содержимого или заголовка.
+# Проверяет содержимое ответа и печатает подтверждение для отчёта.
 require_text() {
-    if ! grep -Fq -- "$2" "$1"; then
-        printf 'ОШИБКА: не найден текст %s\n' "$2"
+    local file="$1"
+    local expected="$2"
+    local description="${3:-Найден ожидаемый текст}"
+
+    if ! grep -Fq -- "$expected" "$file"; then
+        printf 'ОШИБКА: не найден текст %s\n' "$expected"
         FAILED=$((FAILED + 1))
+        return 1
     fi
+
+    printf 'ПОДТВЕРЖДЕНО: %s\n' "$description"
+    printf '  %s\n' "$expected"
 }
 
 # Извлекает идентификатор бэкенда из последнего ответа.
@@ -45,13 +53,13 @@ backend() {
 printf '\nHTTP -> HTTPS\n'
 request 301 'http://messenger.local/api/users?check=redirect'
 tr -d '\r' < "$TEMP_DIR/headers" > "$TEMP_DIR/headers-clean"
-require_text "$TEMP_DIR/headers-clean" 'Location: https://messenger.local/api/users?check=redirect'
+require_text "$TEMP_DIR/headers-clean" 'Location: https://messenger.local/api/users?check=redirect' 'Редирект ведёт на HTTPS и сохраняет путь и параметры'
 
 printf '\nВиртуальные хосты и статические файлы\n'
 request 200 'https://messenger.local/'
-require_text "$TEMP_DIR/body" '<div id="root"></div>'
+require_text "$TEMP_DIR/body" '<div id="root"></div>' 'messenger.local отдаёт HTML React-приложения'
 request 200 'https://docs.local/'
-require_text "$TEMP_DIR/body" 'Это отдельный виртуальный хост docs.local.'
+require_text "$TEMP_DIR/body" 'Это отдельный виртуальный хост docs.local.' 'docs.local отдаёт страницу документации'
 request 404 'https://docs.local/assets/index-7c63cab9.js'
 request 404 'https://docs.local/api/users'
 request 200 'https://messenger.local/login'
@@ -65,7 +73,7 @@ require_text "$TEMP_DIR/body" 'Руководство пользователя'
 printf '\nСобственная страница 404\n'
 for host in messenger.local docs.local; do
     request 404 "https://$host/missing-lab-page"
-    require_text "$TEMP_DIR/body" '202 × 2 — Not Found'
+    require_text "$TEMP_DIR/body" '202 × 2 — Not Found' "Сайт $host отдаёт собственную страницу ошибки"
 done
 
 printf '\nЗащита /admin без пароля\n'
