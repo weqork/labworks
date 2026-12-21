@@ -1,20 +1,29 @@
-# Messenger
+# Enigma Messenger
 
-Локальный мессенджер для Windows. Go-сервер отдаёт веб-интерфейс и хранит аккаунты и сообщения в PostgreSQL.
+Go-сервер с Echo и React-интерфейсом. Аккаунты, хеши паролей и история сообщений хранятся в PostgreSQL.
 
-## Запуск на Windows
+## Запуск
 
-Распакуйте весь проект. В папке `messengerfinal` откройте `Start-Messenger.cmd` двойным щелчком. При первом запуске PostgreSQL создаст пустую базу `messenger` и локальный файл `.env`. Это может занять около двух минут. Когда сервер запустится, откройте [http://localhost:9090](http://localhost:9090) и зарегистрируйте аккаунт.
+В текущей версии для лабы 1 интерфейс обслуживает nginx. Полная подготовка и запуск описаны в [корневом README](../README.md).
 
-Для раздельного запуска откройте `Start-PostgreSQL.exe`, затем `Start-Messenger.exe`. Оставьте окно мессенджера открытым во время работы. Чтобы остановить PostgreSQL, используйте `Stop-PostgreSQL.exe`.
+1. Запустите `Start-PostgreSQL.exe`. При первом запуске он создаёт локальную базу и `.env`.
+2. Запустите `Start-Messenger.exe`. Он открывает два окна API на портах 9091 и 9092, используя общую PostgreSQL.
+3. Запустите nginx с конфигурацией из `../nginx/nginx.conf` и откройте [https://messenger.local](https://messenger.local).
 
-При повторном запуске PostgreSQL использует существующую базу. Каталог `data`, настройки `.env` и журналы создаются локально и исключены из Git.
+Бэкенды запускаются без `-web`. Nginx отдаёт каталог `www` и проксирует `/api/` к существующим маршрутам Go `/users`, `/registration` и `/msg/:to`.
 
-## Сборка из исходников
+Для остановки бэкендов нажмите Ctrl+C в обоих окнах. Для остановки базы используйте `Stop-PostgreSQL.exe`.
 
-Из папки `messengerfinal` выполните в `cmd` с Go в PATH:
+## Сборка
+
+Из этой папки в `cmd` с Go в PATH выполните:
 
 ```cmd
 go build -o messenger-postgres.exe ./cmd
+go build -o Start-Messenger.exe ./tools/messenger-launcher
 go build -o Start-PostgreSQL.exe -ldflags "-H=windowsgui" ./tools/postgres-launcher
 ```
+
+Перед пересборкой закройте соответствующие работающие программы. Генератор сертификата запускается командой `go run ./tools/certgen`.
+
+Каталог `data`, файл `.env` и журналы создаются локально. Они исключены из Git.
