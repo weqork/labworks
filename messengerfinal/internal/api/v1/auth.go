@@ -1,9 +1,11 @@
 package apiv1
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/labstack/echo/v4"
+	"github.com/lib/pq"
 )
 
 const userIDKey = "userID"
@@ -36,7 +38,17 @@ func (h *handler) Register(c echo.Context) error {
 
 	err := h.auth.Register(b.Name, b.Surname, b.Login, b.Password)
 	if err != nil {
-		return c.String(http.StatusInternalServerError, "")
+		var databaseError *pq.Error
+
+		// Уникальное ограничение PostgreSQL защищает логины от повторной регистрации.
+		if errors.As(err, &databaseError) &&
+			databaseError.Code == "23505" &&
+			databaseError.Constraint == "messenger_accounts_login_key" {
+			return c.String(http.StatusConflict, "Этот логин уже занят. Выберите другой.")
+		}
+
+		c.Logger().Error(err)
+		return c.String(http.StatusInternalServerError, "Не удалось зарегистрировать аккаунт. Попробуйте ещё раз.")
 	}
 	return c.String(http.StatusOK, "Registration successful")
 }

@@ -1,0 +1,21 @@
+# Программы и локальная база Windows.
+data/
+pgsql/
+**/*.exe
+**/*.dll
+
+# Локальные настройки и секреты.
+.env
+.env.*
+!.env.example
+**/*.key
+**/.htpasswd
+credentials.json
+users.json
+.postgres-init*
+
+# Служебные файлы редакторов и Git.
+.git/
+**/.idea/
+**/.vscode/
+**/*.log
